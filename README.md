@@ -15,7 +15,7 @@
 | Mariano Guerrero Barrueto | _[Por definir]_ | _[Por completar]_ |
 | Santiago Javier Prado Carrasco | _[Por definir]_ | _[Por completar]_ |
 | Mariano Ramón Valderrama Shuña | _[Por definir]_ | _[Por completar]_ |
-| _[Nombre completo del 5.º integrante]_ | _[Por definir]_ | _[Por completar]_ |
+| Flavio César García Flores | _[Por definir]_ | _[Por completar]_ |
 
 ### Reparto de actividades
 
@@ -112,7 +112,7 @@ Todos los integrantes participan con la cámara prendida y explican el problema,
 | Mariano Guerrero Barrueto | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ |
 | Santiago Javier Prado Carrasco | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ |
 | Mariano Ramón Valderrama Shuña | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ |
-| _[Nombre completo del 5.º integrante]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ |
+| Flavio César García Flores | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ | _[Por completar]_ |
 
 ---
 
