@@ -1,18 +1,30 @@
 const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "..", ".env"), quiet: true });
+require("dotenv").config({ path: path.join(__dirname, ".env"), quiet: true });
 const express = require("express");
 const jwt = require("jsonwebtoken");
 const cors = require("cors");
-const { usuarios, solicitudes } = require("./mockData");
+const helmet = require("helmet");
+const mongoose = require("mongoose");
+
+const Usuario = require("./models/Usuario");
+const Solicitud = require("./models/Solicitud");
 
 const app = express();
 const PORT = process.env.PORT || 4000;
 const SECRET_KEY = process.env.JWT_SECRET;
+const MONGO_URI = process.env.MONGO_URI;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "1h";
 const LOG_LEVEL = process.env.LOG_LEVEL || "info";
+const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
 
 if (!SECRET_KEY) {
-  console.error("Falta la variable JWT_SECRET. Copia .env.example a .env y define un valor.");
+  console.error("Falta la variable JWT_SECRET. Define un valor en .env o en el panel cloud.");
+  process.exit(1);
+}
+
+if (!MONGO_URI) {
+  console.error("Falta la variable MONGO_URI. Define la cadena de conexión de MongoDB Atlas.");
   process.exit(1);
 }
 
@@ -26,11 +38,18 @@ function log(nivel, mensaje, extra) {
   );
 }
 
-app.use(cors());
+// Seguridad HTTP y CORS
+app.use(helmet());
+app.use(
+  cors({
+    origin: CORS_ORIGIN === "*" ? "*" : CORS_ORIGIN.split(",").map((o) => o.trim()),
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"]
+  })
+);
 app.use(express.json());
 
-// Registro de cada petición. No se guardan cuerpos ni encabezados,
-// para no exponer claves ni tokens.
+// Registro de cada petición sin exponer claves ni tokens
 app.use((req, res, next) => {
   const inicio = Date.now();
   res.on("finish", () => {
@@ -40,36 +59,36 @@ app.use((req, res, next) => {
   next();
 });
 
+app.post("/login", async (req, res, next) => {
+  try {
+    const { usuario, clave } = req.body;
 
-app.post("/login", (req, res) => {
-  const { usuario, clave } = req.body;
+    const userFound = await Usuario.findOne({ usuario, clave }).lean();
 
-  const userFound = usuarios.find(
-    (u) => u.usuario === usuario && u.clave === clave
-  );
-
-  if (!userFound) {
-    log("warn", "Login fallido", { usuario });
-    return res.status(401).json({ mensaje: "Usuario o clave incorrectos" });
-  }
-
-  const token = jwt.sign(
-    { id: userFound.id, usuario: userFound.usuario },
-    SECRET_KEY,
-    { expiresIn: JWT_EXPIRES_IN }
-  );
-
-  res.json({
-    mensaje: "Login exitoso",
-    token,
-    usuario: {
-      id: userFound.id,
-      usuario: userFound.usuario,
-      nombre: userFound.nombre
+    if (!userFound) {
+      log("warn", "Login fallido", { usuario });
+      return res.status(401).json({ mensaje: "Usuario o clave incorrectos" });
     }
-  });
-});
 
+    const token = jwt.sign(
+      { id: userFound.id, usuario: userFound.usuario },
+      SECRET_KEY,
+      { expiresIn: JWT_EXPIRES_IN }
+    );
+
+    res.json({
+      mensaje: "Login exitoso",
+      token,
+      usuario: {
+        id: userFound.id,
+        usuario: userFound.usuario,
+        nombre: userFound.nombre
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 function verificarToken(req, res, next) {
   const authHeader = req.headers["authorization"];
@@ -88,31 +107,44 @@ function verificarToken(req, res, next) {
   });
 }
 
-
-app.get("/solicitudes", verificarToken, (req, res) => {
-  res.json(solicitudes);
-});
-
-app.get("/solicitudes/:id", verificarToken, (req, res) => {
-  const id = Number(req.params.id);
-  const solicitud = solicitudes.find((s) => s.id === id);
-
-  if (!solicitud) {
-    return res.status(404).json({ mensaje: "Solicitud no encontrada" });
+app.get("/solicitudes", verificarToken, async (req, res, next) => {
+  try {
+    const lista = await Solicitud.find({}, { _id: 0 }).sort({ id: 1 }).lean();
+    res.json(lista);
+  } catch (err) {
+    next(err);
   }
-
-  res.json(solicitud);
 });
 
+app.get("/solicitudes/:id", verificarToken, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (Number.isNaN(id)) {
+      return res.status(400).json({ mensaje: "ID de solicitud inválido" });
+    }
+
+    const solicitud = await Solicitud.findOne({ id }, { _id: 0 }).lean();
+
+    if (!solicitud) {
+      return res.status(404).json({ mensaje: "Solicitud no encontrada" });
+    }
+
+    res.json(solicitud);
+  } catch (err) {
+    next(err);
+  }
+});
 
 app.get("/", (req, res) => {
   res.json({ mensaje: "API funcionando correctamente" });
 });
 
-// Comprobación de salud para monitoreo (sin autenticación ni datos sensibles)
+// Comprobación de salud para monitoreo (incluye estado de MongoDB Atlas)
 app.get("/health", (req, res) => {
-  res.json({
-    estado: "ok",
+  const dbConectada = mongoose.connection.readyState === 1;
+  res.status(dbConectada ? 200 : 503).json({
+    estado: dbConectada ? "ok" : "degraded",
+    database: dbConectada ? "connected" : "disconnected",
     uptime: Math.round(process.uptime()),
     timestamp: new Date().toISOString()
   });
@@ -132,7 +164,16 @@ app.use((err, req, res, next) => {
   });
 });
 
-//iniciar
-app.listen(PORT, () => {
-  log("info", `Servidor corriendo en http://localhost:${PORT}`);
-});
+// Conectar a MongoDB Atlas y luego levantar el servidor
+mongoose
+  .connect(MONGO_URI)
+  .then(() => {
+    log("info", "Conectado exitosamente a MongoDB Atlas");
+    app.listen(PORT, () => {
+      log("info", `Servidor corriendo en http://localhost:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    log("error", `No se pudo conectar a MongoDB Atlas: ${err.message}`);
+    process.exit(1);
+  });

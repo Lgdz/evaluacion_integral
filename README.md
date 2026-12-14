@@ -63,9 +63,16 @@ _[Por completar]_
 _[Por completar]_
 
 **URLs desplegadas:**
-- Frontend (Vercel): _[Por completar]_
-- Backend (Render): _[Por completar]_
-- Base de datos: MongoDB Atlas (sin exponer credenciales)
+* **URL Pública del Backend (Render):** `https://evaluacion-integral.onrender.com`
+* **Endpoint de Monitoreo (`/health`):** `https://evaluacion-integral.onrender.com/health`
+* **Endpoint de Autenticación (`/login`):** `https://evaluacion-integral.onrender.com/login`
+* **URL Pública del Frontend (Vercel):** `https://evaluacion-integral.vercel.app`
+* `PORT` — Puerto HTTP asignado dinámicamente por Render.
+* `MONGO_URI` — Cadena de conexión SRV hacia el clúster remoto en MongoDB Atlas.
+* `JWT_SECRET` — Clave secreta utilizada para firmar y validar tokens JWT.
+* `JWT_EXPIRES_IN` — Tiempo de expiración de los tokens de sesión.
+* `CORS_ORIGIN` — Origen permitido (`https://evaluacion-integral.vercel.app`) para peticiones cross-origin.
+* `LOG_LEVEL` — Nivel de registro de eventos del servidor.
 
 **Herramientas:** _[Por completar]_
 
