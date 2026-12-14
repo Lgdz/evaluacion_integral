@@ -19,14 +19,16 @@ export default function LoginForm({ onLogin, aviso }) {
   }
 
   return (
-    <form className="tarjeta" onSubmit={enviar}>
-      <h2>Iniciar sesión</h2>
+    <form className="tarjeta" onSubmit={enviar} aria-labelledby="login-titulo">
+      <h2 id="login-titulo">Iniciar sesión</h2>
 
       {aviso && <p className="mensaje aviso" role="status">{aviso}</p>}
 
-      <label>
+      <label htmlFor="campo-usuario">
         Usuario
         <input
+          id="campo-usuario"
+          type="text"
           value={usuario}
           onChange={(e) => setUsuario(e.target.value)}
           autoComplete="username"
@@ -34,9 +36,10 @@ export default function LoginForm({ onLogin, aviso }) {
         />
       </label>
 
-      <label>
+      <label htmlFor="campo-clave">
         Clave
         <input
+          id="campo-clave"
           type="password"
           value={clave}
           onChange={(e) => setClave(e.target.value)}
@@ -51,7 +54,7 @@ export default function LoginForm({ onLogin, aviso }) {
         {enviando ? "Ingresando..." : "Ingresar"}
       </button>
 
-      <p className="ayuda">Datos de prueba locales: usuario <code>admin</code>, clave <code>123</code>.</p>
+      <p className="ayuda">Ingresa tus credenciales institucionales asignadas para continuar.</p>
     </form>
   );
 }

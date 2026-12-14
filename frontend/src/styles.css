@@ -57,6 +57,12 @@ button {
 button:hover:not(:disabled) { background: #1d4ed8; }
 button:disabled { opacity: 0.6; cursor: default; }
 
+input:focus-visible,
+button:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
 .lista { list-style: none; padding: 0; margin: 0; }
 .fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .fila div { display: flex; flex-direction: column; gap: 4px; }
@@ -76,11 +82,11 @@ button:disabled { opacity: 0.6; cursor: default; }
 .mensaje.error { background: #fee2e2; color: #991b1b; }
 .mensaje.aviso { background: #dbeafe; color: #1e40af; }
 
-.ayuda { font-size: 0.8rem; color: #6b7280; margin: 0; }
+.ayuda { font-size: 0.85rem; color: #4b5563; margin: 0; }
 
 .busqueda { display: flex; align-items: flex-end; gap: 12px; margin-top: 20px; }
 .busqueda label { flex: 1; }
 
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
-dt { color: #6b7280; }
+dt { color: #4b5563; font-weight: 500; }
 dd { margin: 0; }
