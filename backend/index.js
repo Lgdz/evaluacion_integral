@@ -6,9 +6,13 @@ const jwt = require("jsonwebtoken");
 const cors = require("cors");
 const helmet = require("helmet");
 const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
 
 const Usuario = require("./models/Usuario");
 const Solicitud = require("./models/Solicitud");
+
+// Evita inyección NoSQL: descarta operadores ($ne, $gt, ...) enviados dentro de los filtros
+mongoose.set("sanitizeFilter", true);
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -16,7 +20,8 @@ const SECRET_KEY = process.env.JWT_SECRET;
 const MONGO_URI = process.env.MONGO_URI;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "1h";
 const LOG_LEVEL = process.env.LOG_LEVEL || "info";
-const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
+// Sin comodín: si falta la variable, solo se permite el frontend local
+const CORS_ORIGIN = process.env.CORS_ORIGIN || "http://localhost:5173";
 
 if (!SECRET_KEY) {
   console.error("Falta la variable JWT_SECRET. Define un valor en .env o en el panel cloud.");
@@ -42,7 +47,7 @@ function log(nivel, mensaje, extra) {
 app.use(helmet());
 app.use(
   cors({
-    origin: CORS_ORIGIN === "*" ? "*" : CORS_ORIGIN.split(",").map((o) => o.trim()),
+    origin: CORS_ORIGIN.split(",").map((o) => o.trim()),
     methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"]
   })
@@ -61,11 +66,17 @@ app.use((req, res, next) => {
 
 app.post("/login", async (req, res, next) => {
   try {
-    const { usuario, clave } = req.body;
+    const { usuario, clave } = req.body ?? {};
 
-    const userFound = await Usuario.findOne({ usuario, clave }).lean();
+    // Solo se aceptan textos: un objeto como {"$ne": null} permitiría saltarse el login
+    if (typeof usuario !== "string" || typeof clave !== "string") {
+      return res.status(400).json({ mensaje: "Usuario y clave deben ser texto" });
+    }
 
-    if (!userFound) {
+    const userFound = await Usuario.findOne({ usuario }).lean();
+    const claveValida = userFound ? await bcrypt.compare(clave, userFound.clave) : false;
+
+    if (!claveValida) {
       log("warn", "Login fallido", { usuario });
       return res.status(401).json({ mensaje: "Usuario o clave incorrectos" });
     }

@@ -2,6 +2,7 @@ const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "..", ".env"), quiet: true });
 require("dotenv").config({ path: path.join(__dirname, ".env"), quiet: true });
 const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
 const Usuario = require("./models/Usuario");
 const Solicitud = require("./models/Solicitud");
 
@@ -13,8 +14,8 @@ if (!MONGO_URI) {
 }
 
 const usuariosPrueba = [
-  { id: 1, usuario: "admin", clave: "123", nombre: "Administrador" },
-  { id: 2, usuario: "estudiante", clave: "123", nombre: "Juan Pérez" }
+  { id: 1, usuario: "admin", clave: bcrypt.hashSync("123", 10), nombre: "Administrador" },
+  { id: 2, usuario: "estudiante", clave: bcrypt.hashSync("123", 10), nombre: "Juan Pérez" }
 ];
 
 const solicitudesPrueba = [
